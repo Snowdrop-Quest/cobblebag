@@ -47,7 +47,7 @@ The demo has a chest, a picky box that takes only food, and Save and Load button
 file, `addons/cobblebag/demo/demo.gd`.
 
 There is a second demo to walk about in, `addons/cobblebag/demo/world/world.tscn`: a stick figure, things on the
-ground to pick up, and two chests to walk up to and open with Space. It shows how to join the bag to a world,
+ground to pick up, and two chests to walk up to and open with a right click or Space. It shows how to join the bag to a world,
 and its three small scripts are written to be copied:
 
 ![A stick figure beside a blue chest, with apples, coins, a key and a fish lying on the grass](docs/world.png)
@@ -55,11 +55,13 @@ and its three small scripts are written to be copied:
 | file in `demo/world/` | what it shows |
 |---|---|
 | `pickup.gd` | a thing on the ground that goes in the bag when walked over, and stays if the bag is full |
-| `world_chest.gd` | a chest you walk up to: it opens its `BagChest`, and its lid, on a key press |
+| `world_chest.gd` | a chest you walk up to: it opens its `BagChest`, and its lid, on a right click or Space |
 | `stickman.gd` | a player who holds the selected item in their hand |
 | `world.gd` | dropping: a stack dragged out of the bag becomes a pickup again |
 
-Or download this whole repository and open it as a Godot project: it runs the demo.
+Each demo has a button that takes you to the other.
+
+Or download this whole repository and open it as a Godot project: it runs the walk-about demo.
 
 ## Put it in your game
 

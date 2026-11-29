@@ -4,11 +4,12 @@ extends Node2D
 ## What each piece does:
 ##   stickman.gd     walks, and holds the selected item
 ##   pickup.gd       goes in the bag when walked over
-##   world_chest.gd  opens its BagChest when you press Space beside it
+##   world_chest.gd  opens its BagChest when you right click beside it
 ##   this file       loads the items, makes the lunch box picky, and turns
 ##                   a stack dragged out of the bag into a pickup again
 
 const ITEMS_FILE := "res://addons/cobblebag/demo/items.json"
+const OTHER_DEMO := "res://addons/cobblebag/demo/demo.tscn"
 const PICKUP_SCRIPT := preload("res://addons/cobblebag/demo/world/pickup.gd")
 
 @onready var things: Node2D = $Things
@@ -23,6 +24,11 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# The bag belongs to the whole game, not to this scene, so coming here
+	# from the other demo starts it empty again.
+	Cobblebag.reset()
+	%OtherDemoButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(OTHER_DEMO))
+
 	# The lunch box takes food and nothing else. With no reason given, what
 	# it refuses is greyed out.
 	lunch_box.store.accept_rule = func(_store: BagStore, item_id: String, amount: int) -> int:

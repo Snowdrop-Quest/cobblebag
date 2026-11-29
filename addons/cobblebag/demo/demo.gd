@@ -3,6 +3,7 @@ extends Node
 ## Everything a game needs to do with the add-on is in this one short file.
 
 const ITEMS_FILE := "res://addons/cobblebag/demo/items.json"
+const OTHER_DEMO := "res://addons/cobblebag/demo/world/world.tscn"
 const SAVE_FILE := "user://cobblebag_demo_save.json"
 
 ## The picky box takes food only, and no more than this many things.
@@ -22,7 +23,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	# 2. Put a few things in the bag.
+	# 2. Put a few things in the bag. It is emptied first, because the bag
+	# belongs to the whole game and may still hold things from the other demo.
+	Cobblebag.reset()
 	Cobblebag.add_item("sword")
 	Cobblebag.add_item("apple", 12)
 	Cobblebag.add_item("bread", 3)
@@ -39,6 +42,7 @@ func _ready() -> void:
 	%SaveButton.pressed.connect(_save)
 	%LoadButton.pressed.connect(_load)
 	%EmptyButton.pressed.connect(_empty)
+	%OtherDemoButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(OTHER_DEMO))
 	Cobblebag.selection_changed.connect(func(_index: int) -> void: _show_selected())
 	Cobblebag.bag_changed.connect(_show_selected)
 	_show_selected()

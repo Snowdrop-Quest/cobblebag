@@ -1,8 +1,9 @@
 extends Node2D
-## A chest standing in the world. Walk up to it and press Space to open it.
+## A chest standing in the world. Walk up to it and right click (or press
+## Space) to open it.
 ##
 ## The storage is its child node, a BagChest. This script is only the part
-## you can see: the box, its lid, and the "Space" hint. The lid is open
+## you can see: the box, its lid, and the "Right click" hint. The lid is open
 ## exactly while the chest's screen is open.
 
 ## How close the player must stand, in pixels.
@@ -21,8 +22,8 @@ func _ready() -> void:
 	bag_chest.opened.connect(func() -> void: _set_open(true))
 	bag_chest.closed.connect(func() -> void: _set_open(false))
 	_hint = Label.new()
-	_hint.text = "Space"
-	_hint.position = Vector2(-22, -74)
+	_hint.text = "Right click"
+	_hint.position = Vector2(-36, -74)
 	_hint.add_theme_font_size_override("font_size", 14)
 	_hint.add_theme_color_override("font_outline_color", Color("2b2233"))
 	_hint.add_theme_constant_override("outline_size", 5)
@@ -42,7 +43,11 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _near and not _is_open and event.is_action_pressed("ui_accept"):
+	if not _near or _is_open:
+		return
+	var button := event as InputEventMouseButton
+	var right_click := button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT
+	if right_click or event.is_action_pressed("ui_accept"):
 		bag_chest.open()
 		get_viewport().set_input_as_handled()
 

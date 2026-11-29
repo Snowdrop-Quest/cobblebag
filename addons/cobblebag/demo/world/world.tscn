@@ -93,7 +93,20 @@ offset_right = 900.0
 offset_bottom = 60.0
 theme_override_colors/font_outline_color = Color(0.17, 0.13, 0.2, 1)
 theme_override_constants/outline_size = 5
-text = "Arrows or WASD  walk        Space  open a chest        E  bag        Tab  turn the rows
+text = "Arrows or WASD  walk        Right click or Space  open a chest        E  bag        Tab  turn the rows
 Walk over things to pick them up. Click outside the bag while holding a stack to drop it."
+
+[node name="OtherDemoButton" type="Button" parent="Help"]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -236.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 46.0
+grow_horizontal = 0
+focus_mode = 0
+text = "Go to the buttons demo"
 
 [node name="BagHud" parent="." instance=ExtResource("6_hud")]
