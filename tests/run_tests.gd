@@ -42,6 +42,7 @@ func _ready() -> void:
 	await _test_save_load()
 	await _test_layout()
 	await _test_resize()
+	await _test_world()
 
 	printerr("%d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -336,3 +337,95 @@ func _test_resize() -> void:
 	await _shot("7_small_bag")
 	bag.configure(36, 12, 99)
 	bag.load_data(kept)
+
+
+# The walk-about demo: walking, picking up, world chests, dropping.
+func _test_world() -> void:
+	demo.queue_free()
+	await _frames(3)
+	bag.reset()
+	bag.select(0)
+	var world: Node2D = load("res://addons/cobblebag/demo/world/world.tscn").instantiate()
+	add_child(world)
+	await _frames(3)
+	hud = world.get_node("BagHud")
+	var man: Node2D = world.get_node("Things/Stickman")
+	var chest: Node2D = world.get_node("Things/Chest")
+	var lunch_box: Node2D = world.get_node("Things/LunchBox")
+	var apples: Node2D = world.get_node("Things/Apples")
+
+	var start_x := man.position.x
+	Input.action_press("ui_right")
+	await _frames(20)
+	Input.action_release("ui_right")
+	await _frames(2)
+	check(man.position.x > start_x + 20.0, "the right arrow walks the stick figure right")
+	check(bag.player_store.used_slots() == 0, "nothing is picked up from a distance")
+	check(apples._sprite.texture != null, "a pickup shows its item's picture")
+
+	man.position = apples.position + Vector2(-70, 0)
+	Input.action_press("ui_right")
+	for i in 120:
+		await _frames(1)
+		if bag.get_count("apple") > 0:
+			break
+	Input.action_release("ui_right")
+	await _frames(2)
+	check(bag.get_count("apple") == 3 and not is_instance_valid(apples), "walking over three apples puts them in the bag and clears the ground")
+	check(man._hand.texture != null, "the selected item shows in the hand")
+
+	check(not chest._hint.visible, "no hint while far from the chest")
+	await _press("ui_accept")
+	check(not hud.is_open, "and Space does nothing there")
+	man.position = chest.position + Vector2(0, 40)
+	await _frames(3)
+	check(chest._hint.visible, "beside the chest, the Space hint shows")
+	await _press("ui_accept")
+	check(hud.is_open and hud._title.text == "Chest" and chest._is_open, "Space opens the chest, and its lid")
+	await _shot("8_world_chest")
+	await _click(_bag_cell(0), MOUSE_BUTTON_LEFT, true)
+	check(chest.bag_chest.store.get_count("apple") == 3 and bag.get_count("apple") == 0, "shift-click stores the apples")
+	await _click(hud.chest_grid.cell_for(_find(chest.bag_chest.store, "potion")), MOUSE_BUTTON_LEFT, true)
+	check(bag.get_count("potion") == 3, "and takes the potions out")
+	await _press("cobblebag_toggle")
+	check(not hud.is_open and not chest._is_open and not get_tree().paused, "E shuts the chest and its lid")
+
+	man.position = world.get_node("Things/Sword").position
+	await _frames(3)
+	check(bag.get_count("sword") == 1, "standing on the sword picks it up")
+	man.position = lunch_box.position + Vector2(0, 40)
+	await _frames(3)
+	await _press("ui_accept")
+	var sword_at := _find(bag.player_store, "sword")
+	check(hud.is_open and _bag_cell(sword_at).refused, "the lunch box greys out the sword")
+	await _press("cobblebag_toggle")
+
+	await _press("cobblebag_toggle")
+	await _click(_bag_cell(sword_at))
+	await _click_at(Vector2(1270, 100))
+	await _press("cobblebag_toggle")
+	await _frames(5)
+	var dropped: Array = world.get_node("Things").get_children().filter(func(node: Node) -> bool: return node.get("item_id") == "sword")
+	check(bag.get_count("sword") == 0 and dropped.size() == 1, "a stack dragged out of the bag lies on the ground")
+	check(dropped.size() == 1 and dropped[0].position.distance_to(man.position) < 10.0, "at the stick figure's feet, and it stays there")
+	man.position += Vector2(0, 150)
+	await _frames(3)
+	man.position -= Vector2(0, 150)
+	await _frames(3)
+	check(bag.get_count("sword") == 1, "step away and come back, and it is picked up again")
+	await _shot("9_world")
+
+	for i in bag.num_slots:
+		bag.set_slot(i, "key", 1)
+	var coins: Node2D = world.get_node("Things/Coins")
+	man.position = coins.position
+	await _frames(5)
+	check(is_instance_valid(coins) and coins.qty == 12, "with a full bag, the coins stay on the ground")
+	bag.remove_item_at(5, 1)
+	await _frames(5)
+	check(is_instance_valid(coins) and coins.qty == 12, "and are not grabbed while standing still")
+	man.position += Vector2(0, 100)
+	await _frames(3)
+	man.position -= Vector2(0, 100)
+	await _frames(3)
+	check(bag.get_count("coin") == 12, "walk off and back with room, and they go in")

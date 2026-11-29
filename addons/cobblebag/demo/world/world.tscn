@@ -1,0 +1,99 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://addons/cobblebag/demo/world/world.gd" id="1_world"]
+[ext_resource type="Script" path="res://addons/cobblebag/demo/world/stickman.gd" id="2_stickman"]
+[ext_resource type="Script" path="res://addons/cobblebag/demo/world/world_chest.gd" id="3_chest"]
+[ext_resource type="Script" path="res://addons/cobblebag/bag_chest.gd" id="4_bag_chest"]
+[ext_resource type="Script" path="res://addons/cobblebag/demo/world/pickup.gd" id="5_pickup"]
+[ext_resource type="PackedScene" path="res://addons/cobblebag/ui/bag_hud.tscn" id="6_hud"]
+
+[node name="World" type="Node2D"]
+script = ExtResource("1_world")
+
+[node name="Things" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Stickman" type="Node2D" parent="Things"]
+position = Vector2(640, 440)
+script = ExtResource("2_stickman")
+
+[node name="Chest" type="Node2D" parent="Things"]
+position = Vector2(420, 310)
+script = ExtResource("3_chest")
+
+[node name="BagChest" type="Node" parent="Things/Chest"]
+script = ExtResource("4_bag_chest")
+title = "Chest"
+slot_count = 24
+starting_items = {
+"potion": 3
+}
+
+[node name="LunchBox" type="Node2D" parent="Things"]
+position = Vector2(860, 310)
+script = ExtResource("3_chest")
+color = Color(0.25, 0.45, 0.7, 1)
+
+[node name="BagChest" type="Node" parent="Things/LunchBox"]
+script = ExtResource("4_bag_chest")
+title = "Lunch box (food only)"
+slot_count = 6
+columns = 6
+
+[node name="Apples" type="Node2D" parent="Things"]
+position = Vector2(300, 480)
+script = ExtResource("5_pickup")
+item_id = "apple"
+qty = 3
+
+[node name="Bread" type="Node2D" parent="Things"]
+position = Vector2(520, 570)
+script = ExtResource("5_pickup")
+item_id = "bread"
+
+[node name="Coins" type="Node2D" parent="Things"]
+position = Vector2(770, 520)
+script = ExtResource("5_pickup")
+item_id = "coin"
+qty = 12
+
+[node name="Gems" type="Node2D" parent="Things"]
+position = Vector2(990, 470)
+script = ExtResource("5_pickup")
+item_id = "gem"
+qty = 2
+
+[node name="Fish" type="Node2D" parent="Things"]
+position = Vector2(1060, 600)
+script = ExtResource("5_pickup")
+item_id = "fish"
+
+[node name="Key" type="Node2D" parent="Things"]
+position = Vector2(190, 250)
+script = ExtResource("5_pickup")
+item_id = "key"
+
+[node name="Sword" type="Node2D" parent="Things"]
+position = Vector2(1110, 250)
+script = ExtResource("5_pickup")
+item_id = "sword"
+
+[node name="MoreApples" type="Node2D" parent="Things"]
+position = Vector2(640, 200)
+script = ExtResource("5_pickup")
+item_id = "apple"
+qty = 5
+
+[node name="Help" type="CanvasLayer" parent="."]
+
+[node name="Label" type="Label" parent="Help"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 900.0
+offset_bottom = 60.0
+theme_override_colors/font_outline_color = Color(0.17, 0.13, 0.2, 1)
+theme_override_constants/outline_size = 5
+text = "Arrows or WASD  walk        Space  open a chest        E  bag        Tab  turn the rows
+Walk over things to pick them up. Click outside the bag while holding a stack to drop it."
+
+[node name="BagHud" parent="." instance=ExtResource("6_hud")]

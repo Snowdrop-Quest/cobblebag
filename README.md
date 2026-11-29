@@ -46,6 +46,19 @@ kitten, and it is free for anyone to put in their own game.
 The demo has a chest, a picky box that takes only food, and Save and Load buttons. All of its code is one short
 file, `addons/cobblebag/demo/demo.gd`.
 
+There is a second demo to walk about in, `addons/cobblebag/demo/world/world.tscn`: a stick figure, things on the
+ground to pick up, and two chests to walk up to and open with Space. It shows how to join the bag to a world,
+and its three small scripts are written to be copied:
+
+![A stick figure beside a blue chest, with apples, coins, a key and a fish lying on the grass](docs/world.png)
+
+| file in `demo/world/` | what it shows |
+|---|---|
+| `pickup.gd` | a thing on the ground that goes in the bag when walked over, and stays if the bag is full |
+| `world_chest.gd` | a chest you walk up to: it opens its `BagChest`, and its lid, on a key press |
+| `stickman.gd` | a player who holds the selected item in their hand |
+| `world.gd` | dropping: a stack dragged out of the bag becomes a pickup again |
+
 Or download this whole repository and open it as a Godot project: it runs the demo.
 
 ## Put it in your game
@@ -152,9 +165,10 @@ Signals on `Cobblebag` you can connect to: `bag_changed`, `selection_changed(ind
 | `bag_chest.gd` | `BagChest`: the node you add to make something a chest |
 | `bag_style.gd` | `BagStyle`: the colours and sizes |
 | `ui/` | the screen: `bag_hud.tscn` and the slot, grid, hover box, cursor and trash it is made of |
-| `demo/` | the demo scene, its eight items and their placeholder icons |
+| `demo/` | the two demos, their eight items and the placeholder icons |
 
-It does not pick items up off the ground, and it has no crafting or shop. It is the bag; those are yours to
+Cobblebag is the bag. Picking things up is not built in, because every game does it its own way, but the
+walk-about demo does it in one short script you can take. There is no crafting and no shop; those are yours to
 build on it.
 
 ## Which Godot
