@@ -1,0 +1,114 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://addons/cobblebag/demo/demo.gd" id="1_demo"]
+[ext_resource type="Script" path="res://addons/cobblebag/bag_chest.gd" id="2_chest"]
+[ext_resource type="PackedScene" path="res://addons/cobblebag/ui/bag_hud.tscn" id="3_hud"]
+
+[node name="Demo" type="Node"]
+script = ExtResource("1_demo")
+
+[node name="Chest" type="Node" parent="."]
+script = ExtResource("2_chest")
+title = "Chest"
+slot_count = 24
+starting_items = {
+"gem": 4,
+"potion": 7,
+"fish": 6
+}
+
+[node name="PickyBox" type="Node" parent="."]
+script = ExtResource("2_chest")
+title = "Picky box (food only, 5 things)"
+slot_count = 6
+columns = 6
+
+[node name="Screen" type="CanvasLayer" parent="."]
+
+[node name="Background" type="ColorRect" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.2, 0.27, 0.25, 1)
+
+[node name="Margin" type="MarginContainer" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Column" type="VBoxContainer" parent="Screen/Margin"]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Screen/Margin/Column"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Cobblebag"
+
+[node name="Help" type="Label" parent="Screen/Margin/Column"]
+layout_mode = 2
+text = "E  open and close the bag
+Tab  turn the rows
+1 to =, or the wheel  choose a slot
+
+Left click  take a stack, or put it down
+Right click  take one, or put one down
+Shift + right click  take half
+Shift + left click  send the stack over
+Ctrl + left click  send one over
+Trash  throws away, and gives back"
+
+[node name="ChestButton" type="Button" parent="Screen/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Open the chest"
+
+[node name="PickyButton" type="Button" parent="Screen/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Open the picky box"
+
+[node name="AddButton" type="Button" parent="Screen/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Add a random item"
+
+[node name="SaveButton" type="Button" parent="Screen/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Save"
+
+[node name="LoadButton" type="Button" parent="Screen/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Load"
+
+[node name="EmptyButton" type="Button" parent="Screen/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Empty everything"
+
+[node name="Status" type="Label" parent="Screen/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Selected: nothing"
+
+[node name="BagHud" parent="." instance=ExtResource("3_hud")]

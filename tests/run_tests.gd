@@ -1,0 +1,338 @@
+extends Node
+## Plays the demo the way a player would (real key and mouse events through
+## the real screen) and checks what happens. Run it with:
+##
+##     godot --headless --path . res://tests/run_tests.tscn
+##
+## Add "-- --shots <folder>" and leave out --headless to also save pictures.
+
+const DEMO := preload("res://addons/cobblebag/demo/demo.tscn")
+
+var failures: int = 0
+var checks: int = 0
+var shots_dir: String = ""
+var demo: Node
+var hud: BagHud
+var bag: CobblebagManager
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--shots")
+	if at != -1 and at + 1 < args.size():
+		shots_dir = args[at + 1]
+	printerr("user:// is ", ProjectSettings.globalize_path("user://"))
+
+	# A headless run starts with a 64 x 64 window, too small to click in.
+	get_window().size = Vector2i(1280, 720)
+
+	bag = get_node("/root/Cobblebag")
+	demo = DEMO.instantiate()
+	add_child(demo)
+	hud = demo.get_node("BagHud")
+	await _frames(3)
+
+	await _test_start()
+	await _test_keys()
+	await _test_bag_clicks()
+	await _test_chest()
+	await _test_picky_box()
+	await _test_trash()
+	await _test_save_load()
+	await _test_layout()
+	await _test_resize()
+
+	printerr("%d checks, %d failed" % [checks, failures])
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+# ------------------------------------------------------------------ helpers
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		printerr("FAIL  ", what)
+	else:
+		printerr("ok    ", what)
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _shot(name: String) -> void:
+	if shots_dir.is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(shots_dir.path_join(name + ".png"))
+
+
+func _press(action: String) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	Input.parse_input_event(event)
+	await _frames(2)
+
+
+func _move(to: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = to
+	motion.global_position = to
+	get_viewport().push_input(motion)
+
+
+func _click(control: Control, button: int = MOUSE_BUTTON_LEFT, shift: bool = false, ctrl: bool = false) -> void:
+	await _click_at(control.get_global_rect().get_center(), button, shift, ctrl)
+
+
+func _click_at(at: Vector2, button: int = MOUSE_BUTTON_LEFT, shift: bool = false, ctrl: bool = false) -> void:
+	_move(at)
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		event.shift_pressed = shift
+		event.ctrl_pressed = ctrl
+		get_viewport().push_input(event)
+	await _frames(2)
+
+
+func _bag_cell(index: int) -> BagSlot:
+	return hud.bag_grid.cell_for(index)
+
+
+func _find(store: BagStore, item_id: String) -> int:
+	for i in store.capacity:
+		var slot = store.get_slot(i)
+		if slot != null and slot["id"] == item_id:
+			return i
+	return -1
+
+
+func _first_empty(store: BagStore) -> int:
+	return store.slots.find(null)
+
+
+# -------------------------------------------------------------------- tests
+
+func _test_start() -> void:
+	check(BagItem.all.size() == 8, "eight items were read from items.json")
+	check(bag.get_count("apple") == 12, "the bag starts with 12 apples")
+	check(bag.get_count("coin") == 140, "140 coins went in")
+	check(bag.get_slot(3)["qty"] == 99 and bag.get_slot(4)["qty"] == 41, "140 coins are a stack of 99 and one of 41")
+	check(bag.get_slot(0)["id"] == "sword", "the sword is in the first slot")
+	bag.add_item("key", 2)
+	check(bag.get_count("key") == 3 and bag.player_store.used_slots() == 8, "keys stack to 1, so three keys take three slots")
+	bag.remove_item("key", 2)
+	check(hud.hotbar.visible and not hud.is_open, "the hotbar shows and the bag is shut")
+	check(hud.hotbar.cell_for(0)._icon.texture != null, "the hotbar draws the sword's picture")
+	await _shot("1_hotbar")
+
+
+func _test_keys() -> void:
+	await _press("cobblebag_slot_2")
+	check(bag.selected_index == 1, "the 2 key selects the second slot")
+	check(hud.hotbar.cell_for(1)._selected and not hud.hotbar.cell_for(0)._selected, "and only that slot is outlined")
+	await _press("cobblebag_rotate")
+	check(hud.row_offset == 1 and bag.selected_index == 13, "Tab turns the rows and keeps the column")
+	check(hud.hotbar.cell_for(12) != null and hud.hotbar.cell_for(0) == null, "the hotbar now shows the second row")
+	await _press("cobblebag_rotate")
+	await _press("cobblebag_rotate")
+	check(hud.row_offset == 0 and bag.selected_index == 1, "two more turns come back round")
+
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	Input.parse_input_event(wheel)
+	await _frames(2)
+	check(bag.selected_index == 2, "the wheel moves the selection")
+	await _press("cobblebag_slot_1")
+
+
+func _test_bag_clicks() -> void:
+	await _press("cobblebag_toggle")
+	check(hud.is_open and get_tree().paused, "E opens the bag and pauses the game")
+	check(not hud.hotbar.visible and hud.window.is_visible_in_tree(), "the window replaces the hotbar")
+	check(not hud.chest_grid.visible, "with no chest part")
+	check(get_viewport().get_visible_rect().size == Vector2(1280, 720), "the test window is 1280 x 720")
+	await _shot("2_bag_open")
+
+	var apples := _find(bag.player_store, "apple")
+	await _click(_bag_cell(apples))
+	check(bag.held_item.get("id", "") == "apple" and bag.held_item["qty"] == 12, "left click takes the whole stack")
+	check(bag.get_slot(apples) == null, "and the slot is empty")
+	check(hud._cursor.visible, "the held stack shows at the cursor")
+	await _click(_bag_cell(20))
+	check(bag.held_item.is_empty() and bag.get_slot(20)["qty"] == 12, "left click on an empty slot puts it down")
+
+	await _click(_bag_cell(20), MOUSE_BUTTON_RIGHT)
+	await _click(_bag_cell(20), MOUSE_BUTTON_RIGHT)
+	check(bag.held_item.get("qty", 0) == 2 and bag.get_slot(20)["qty"] == 10, "two right clicks take two")
+	await _click(_bag_cell(21), MOUSE_BUTTON_RIGHT)
+	check(bag.held_item["qty"] == 1 and bag.get_slot(21)["qty"] == 1, "a right click elsewhere puts one down")
+	await _click(_bag_cell(0))
+	check(bag.held_item["qty"] == 1 and bag.get_slot(0)["id"] == "sword", "a slot holding something else refuses the drop")
+
+	await _press("cobblebag_toggle")
+	check(not hud.is_open and not get_tree().paused, "E shuts the bag and unpauses")
+	check(bag.held_item.is_empty() and bag.get_count("apple") == 12, "the apple still held went back, none lost")
+
+	await _press("cobblebag_toggle")
+	await _click(_bag_cell(20), MOUSE_BUTTON_RIGHT, true)
+	check(bag.held_item.get("qty", 0) == 6, "shift and right click takes half of eleven, rounded up")
+	await _click(_bag_cell(20))
+	await _click(_bag_cell(20), MOUSE_BUTTON_LEFT, true)
+	check(bag.get_slot(20) == null and bag.get_count("apple") == 12, "shift and left click moves the stack to another row")
+	var dropped: Array = []
+	var catcher := func(item_id: String, qty: int) -> void: dropped.append([item_id, qty])
+	await _click(_bag_cell(_find(bag.player_store, "bread")))
+	await _click_at(Vector2(1270, 10))
+	check(bag.held_item.get("id", "") == "bread", "a click outside does nothing while nobody listens")
+	hud.dropped_outside.connect(catcher)
+	await _click_at(Vector2(1270, 10))
+	check(bag.held_item.is_empty() and dropped == [["bread", 3]], "with a listener, a click outside hands the stack over")
+	hud.dropped_outside.disconnect(catcher)
+	bag.add_item("bread", 3)
+	await _press("ui_cancel")
+	check(not hud.is_open, "Escape shuts the bag")
+
+
+func _test_chest() -> void:
+	await _click(demo.get_node("%ChestButton"))
+	check(hud.is_open and hud.chest_grid.visible, "the button opens the chest screen")
+	check(hud._title.text == "Chest", "with the chest's title")
+	var chest: BagChest = demo.get_node("Chest")
+	check(chest.store.get_count("potion") == 7 and chest.store.used_slots() == 4, "seven potions stack to 5, so they take two slots")
+	await _shot("3_chest")
+
+	var coins := _find(bag.player_store, "coin")
+	await _click(_bag_cell(coins), MOUSE_BUTTON_LEFT, true)
+	check(chest.store.get_count("coin") == 99 and bag.get_count("coin") == 41, "shift and left click sends the stack to the chest")
+	await _click(_bag_cell(_find(bag.player_store, "coin")), MOUSE_BUTTON_LEFT, false, true)
+	check(chest.store.get_count("coin") == 100 and bag.get_count("coin") == 40, "ctrl and left click sends one")
+
+	var gems := _find(chest.store, "gem")
+	await _click(hud.chest_grid.cell_for(gems), MOUSE_BUTTON_LEFT, true)
+	check(bag.get_count("gem") == 4 and chest.store.get_count("gem") == 0, "and shift and left click brings a stack back")
+
+	await _click(hud.chest_grid.cell_for(_find(chest.store, "fish")))
+	await _click(_bag_cell(_first_empty(bag.player_store)))
+	check(bag.get_count("fish") == 6 and chest.store.get_count("fish") == 0, "a stack can be carried from the chest to the bag")
+
+	await _click(hud.chest_grid.cell_for(_find(chest.store, "potion")))
+	await _press("cobblebag_toggle")
+	check(not hud.is_open and chest.store.get_count("potion") == 7, "shutting mid-carry puts the stack back in the chest")
+
+
+func _test_picky_box() -> void:
+	var box: BagChest = demo.get_node("PickyBox")
+	await _click(demo.get_node("%PickyButton"))
+	check(hud.is_open and hud.chest_grid._grid.columns == 6, "the picky box opens, six slots wide")
+	var sword := _bag_cell(_find(bag.player_store, "sword"))
+	var apple := _bag_cell(_find(bag.player_store, "apple"))
+	check(sword.refused and not sword.refused_soft, "the sword is greyed out: it will never go in")
+	check(not apple.refused, "an apple is welcome")
+	await _click(sword)
+	check(bag.held_item.is_empty(), "a greyed slot answers no clicks")
+	await _click(sword, MOUSE_BUTTON_LEFT, true)
+	check(box.store.total_items() == 0, "and shift-click cannot get it in either")
+
+	await _click(apple, MOUSE_BUTTON_LEFT, true)
+	await _frames(2)
+	check(box.store.get_count("apple") == 5 and bag.get_count("apple") == 7, "five of twelve apples go in, seven stay")
+	check(hud._notice.visible and hud._notice.text.contains("full"), "and the window says why")
+	apple = _bag_cell(_find(bag.player_store, "apple"))
+	check(apple.refused and apple.refused_soft, "the apples left are refused softly, for now")
+	check(apple._icon.modulate == BagStyle.soft_refused_tint, "and keep their colour")
+	await _shot("4_picky_box")
+
+	var bread := _find(bag.player_store, "bread")
+	bag.pick_up_all(bread)
+	await _click(hud.chest_grid.cell_for(_first_empty(box.store)))
+	check(bag.held_item.get("qty", 0) == 3 and box.store.get_count("bread") == 0, "carrying bread in is refused too while it is full")
+	await _click(_bag_cell(bread))
+	check(bag.held_item.is_empty(), "and it can be put back where it was")
+	await _click(hud.chest_grid.cell_for(_find(box.store, "apple")), MOUSE_BUTTON_LEFT, false, true)
+	check(box.store.get_count("apple") == 4, "taking one out is always allowed")
+	await _press("ui_cancel")
+	check(bag.get_count("bread") == 3 and bag.get_count("apple") == 8, "nothing was lost")
+
+
+func _test_trash() -> void:
+	await _press("cobblebag_toggle")
+	await _click(_bag_cell(_find(bag.player_store, "bread")))
+	await _click(hud.trash, MOUSE_BUTTON_RIGHT)
+	check(bag.held_item["qty"] == 2 and bag.trashed_item == {"id": "bread", "qty": 1}, "right click on the trash throws one away")
+	await _click(hud.trash)
+	check(bag.held_item.is_empty() and bag.trashed_item["qty"] == 3, "left click throws the rest, on the same pile")
+	check(bag.get_count("bread") == 0, "the bread is gone from the bag")
+	await _shot("5_trash")
+	await _click(hud.trash)
+	check(bag.trashed_item.is_empty() and bag.get_count("bread") == 3, "a click with an empty hand takes it all back")
+	await _press("cobblebag_toggle")
+
+
+func _test_save_load() -> void:
+	var chest: BagChest = demo.get_node("Chest")
+	var before_bag := JSON.stringify(bag.save_data())
+	var before_chest := JSON.stringify(chest.save_data())
+	await _click(demo.get_node("%SaveButton"))
+	await _click(demo.get_node("%EmptyButton"))
+	check(bag.player_store.used_slots() == 0 and chest.store.used_slots() == 0, "Empty everything empties the bag and the chest")
+	await _click(demo.get_node("%LoadButton"))
+	check(JSON.stringify(bag.save_data()) == before_bag, "Load brings the bag back exactly")
+	check(JSON.stringify(chest.save_data()) == before_chest, "and the chest")
+	check(bag.get_slot(_find(bag.player_store, "coin"))["qty"] is int, "quantities are whole numbers again after JSON")
+
+	var stale := {"slots": [{"id": "no_such_item", "qty": 2}, {"id": "apple", "qty": 1}], "selected": 1}
+	var kept := bag.save_data()
+	bag.load_data(stale)
+	check(bag.get_slot(0) == null and bag.get_slot(1)["id"] == "apple", "a saved item that no longer exists is dropped, not crashed on")
+	bag.load_data(kept)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://cobblebag_demo_save.json"))
+
+
+func _test_layout() -> void:
+	await _press("cobblebag_toggle")
+	await _frames(2)
+	check(hud.window.size.x > 100 and hud.window.size == hud.window.get_combined_minimum_size(), "the window is exactly as big as its contents")
+	var view := get_viewport().get_visible_rect()
+	check(view.encloses(hud.window.get_global_rect()), "and is wholly on screen")
+	check(hud.bag_grid.cell_for(0).size == Vector2(BagStyle.slot_size, BagStyle.slot_size), "a slot is its set size")
+
+	var cell := _bag_cell(_find(bag.player_store, "fish"))
+	var tip: Control = cell._make_custom_tooltip("")
+	hud.window.get_parent().add_child(tip)
+	await _frames(3)
+	tip.reset_size()
+	await _frames(1)
+	check(tip.size.y > 40 and tip.size.y < 200 and tip.size.x < 300, "the hover box is a sensible size (%s)" % tip.size)
+	tip.queue_free()
+
+	# The real hover box, for the picture only.
+	if not shots_dir.is_empty():
+		_move(cell.get_global_rect().get_center())
+		await get_tree().create_timer(1.2, true, false, true).timeout
+		await _shot("6_hover_box")
+	await _press("cobblebag_toggle")
+	await _press("cobblebag_toggle")
+	await _press("cobblebag_toggle")
+	check(not hud.is_open, "the bag is shut at the end")
+
+
+func _test_resize() -> void:
+	var kept := bag.save_data()
+	bag.configure(10, 5, 20)
+	await _frames(2)
+	check(hud.hotbar._slots.size() == 5 and hud.bag_grid._slots.size() == 10, "configure() rebuilds the screen: 10 slots in rows of 5")
+	bag.add_item("coin", 50)
+	check(bag.get_slot(0)["qty"] == 20 and bag.get_slot(2)["qty"] == 10, "and the new stack limit of 20 holds")
+	await _shot("7_small_bag")
+	bag.configure(36, 12, 99)
+	bag.load_data(kept)

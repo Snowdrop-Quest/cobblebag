@@ -1,0 +1,66 @@
+{
+	"apple": {
+		"name": "Apple",
+		"description": "Crisp and a little sour.",
+		"category": "food",
+		"icon": "items.png",
+		"region": [0, 0, 16, 16],
+		"notes": ["+10 Energy"]
+	},
+	"bread": {
+		"name": "Bread",
+		"description": "Still warm from the oven.",
+		"category": "food",
+		"icon": "items.png",
+		"region": [16, 0, 16, 16],
+		"notes": ["+25 Energy"]
+	},
+	"fish": {
+		"name": "Fish",
+		"description": "Caught this morning. Somebody's favourite.",
+		"category": "food",
+		"icon": "items.png",
+		"region": [32, 0, 16, 16],
+		"notes": ["+15 Energy", "+5 Health"]
+	},
+	"coin": {
+		"name": "Coin",
+		"description": "Shiny. Worth exactly one coin.",
+		"category": "treasure",
+		"icon": "items.png",
+		"region": [48, 0, 16, 16]
+	},
+	"gem": {
+		"name": "Gem",
+		"description": "It catches the light from every side.",
+		"category": "treasure",
+		"icon": "items.png",
+		"region": [64, 0, 16, 16],
+		"max_stack": 10
+	},
+	"key": {
+		"name": "Key",
+		"description": "It must open something.",
+		"category": "tool",
+		"icon": "items.png",
+		"region": [80, 0, 16, 16],
+		"max_stack": 1
+	},
+	"sword": {
+		"name": "Sword",
+		"description": "Pointy end forward. One to a slot.",
+		"category": "tool",
+		"icon": "items.png",
+		"region": [96, 0, 16, 16],
+		"max_stack": 1
+	},
+	"potion": {
+		"name": "Potion",
+		"description": "Smells of plums. Probably fine.",
+		"category": "potion",
+		"icon": "items.png",
+		"region": [112, 0, 16, 16],
+		"max_stack": 5,
+		"notes": ["+20 Health"]
+	}
+}
