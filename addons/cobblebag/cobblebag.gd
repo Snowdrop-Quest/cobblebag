@@ -34,6 +34,8 @@ signal transfer_refused(message: String)
 signal layout_changed
 ## Items were loaded or registered. Screens redraw.
 signal items_changed
+## The skin was replaced, or one of its values changed. Screens rebuild.
+signal skin_changed
 
 ## How many slots the bag has, how many of them make one row (the hotbar), and
 ## how many of one item fit in a slot. Change them with configure().
@@ -107,6 +109,30 @@ func _add_default_actions() -> void:
 func _make_player_store() -> void:
 	player_store = BagStore.new(num_slots, max_stack)
 	player_store.changed.connect(func() -> void: bag_changed.emit())
+
+
+# ------------------------------------------------------------------ the look
+
+## The skin in use: every colour, size and picture. See BagSkin.
+var skin: BagSkin:
+	get:
+		return BagStyle.skin
+
+
+## Changes how the bag looks, now. Pass null for the look the demos have.
+## The screens also follow later changes to the skin's values, as long as
+## whoever changes one calls skin.emit_changed() afterwards.
+func set_skin(new_skin: BagSkin) -> void:
+	if BagStyle.skin != null and BagStyle.skin.changed.is_connected(_on_skin_edited):
+		BagStyle.skin.changed.disconnect(_on_skin_edited)
+	BagStyle.skin = new_skin if new_skin != null else BagSkin.new()
+	BagStyle.skin.changed.connect(_on_skin_edited)
+	_on_skin_edited()
+
+
+func _on_skin_edited() -> void:
+	BagStyle.clear_cache()
+	skin_changed.emit()
 
 
 # ------------------------------------------------------------------ set-up

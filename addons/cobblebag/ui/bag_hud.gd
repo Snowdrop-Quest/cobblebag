@@ -24,6 +24,9 @@ extends CanvasLayer
 @export_enum("Wheel up moves right:1", "Wheel up moves left:-1") var scroll_direction: int = 1
 ## Show the trash slot beside the open bag.
 @export var show_trash: bool = true
+## How the bag looks: a BagSkin file. Leave it empty for the look the demos
+## have. Make one in the skin editor, addons/cobblebag/demo/skins.
+@export var skin: BagSkin
 ## What the bag's own screen is called.
 @export var bag_title: String = "Bag"
 
@@ -48,6 +51,8 @@ var trash: BagTrashSlot
 var window: PanelContainer
 
 var _chest: BagChest = null
+var _root: Control
+var _rebuild_queued: bool = false
 var _paused_by_me: bool = false
 var _backdrop: ColorRect
 var _center: CenterContainer
@@ -63,7 +68,10 @@ func _ready() -> void:
 	if bag == null:
 		push_error("Cobblebag: switch the add-on on in Project Settings > Plugins, then run again.")
 		return
+	if skin != null:
+		bag.set_skin(skin)
 	_build()
+	bag.skin_changed.connect(_queue_rebuild)
 	bag.chest_requested.connect(open_chest)
 	bag.transfer_refused.connect(show_notice)
 	bag.held_changed.connect(func() -> void: _cursor.show_held(bag.held_item))
@@ -71,8 +79,34 @@ func _ready() -> void:
 	_on_layout_changed()
 
 
+# A new look means new boxes, sizes and gaps everywhere, so the screen is
+# made again from nothing rather than patched. Once per frame at most,
+# however many values changed.
+func _queue_rebuild() -> void:
+	if _rebuild_queued:
+		return
+	_rebuild_queued = true
+	_rebuild.call_deferred()
+
+
+func _rebuild() -> void:
+	_rebuild_queued = false
+	var was_open := is_open
+	var chest := _chest
+	var offset := row_offset
+	bag.return_held_item()
+	_root.queue_free()
+	_build()
+	row_offset = offset
+	hotbar.setup(bag, bag.player_store, bag.hotbar_size, _hotbar_cells(), true)
+	bag_grid.setup(bag, bag.player_store, bag.hotbar_size, _all_cells(), true)
+	if was_open:
+		_show_window(chest)
+
+
 func _build() -> void:
 	var root := Control.new()
+	_root = root
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -95,7 +129,7 @@ func _build() -> void:
 
 	_backdrop = ColorRect.new()
 	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop.color = BagStyle.backdrop
+	_backdrop.color = BagStyle.skin.backdrop
 	_backdrop.visible = false
 	_backdrop.gui_input.connect(_on_backdrop_input)
 	root.add_child(_backdrop)
@@ -107,14 +141,14 @@ func _build() -> void:
 	root.add_child(_center)
 
 	window = PanelContainer.new()
-	window.add_theme_stylebox_override("panel", BagStyle.frame_box(3))
+	window.add_theme_stylebox_override("panel", BagStyle.window_box())
 	_center.add_child(window)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	window.add_child(column)
 
-	_title = BagStyle.label("", BagStyle.text, BagStyle.font_size + 4)
+	_title = BagStyle.label("", BagStyle.skin.text_main, BagStyle.skin.font_size + 4)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
 
@@ -123,7 +157,7 @@ func _build() -> void:
 	chest_grid.visible = false
 	column.add_child(chest_grid)
 
-	_notice = BagStyle.label("", BagStyle.warning_text)
+	_notice = BagStyle.label("", BagStyle.skin.text_warning)
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_notice.visible = false
 	column.add_child(_notice)
@@ -204,6 +238,17 @@ func _open(chest: BagChest) -> void:
 		close()
 	is_open = true
 	_chest = chest
+	_show_window(chest)
+	if pause_when_open and not get_tree().paused:
+		get_tree().paused = true
+		_paused_by_me = true
+	if chest != null:
+		chest.opened.emit()
+	opened.emit()
+
+
+# Draws the open window: for the bag alone, or for a chest above it.
+func _show_window(chest: BagChest) -> void:
 	_title.text = bag_title if chest == null else chest.title
 	chest_grid.visible = chest != null
 	if chest != null:
@@ -214,12 +259,6 @@ func _open(chest: BagChest) -> void:
 	hotbar.visible = false
 	_backdrop.visible = true
 	_center.visible = true
-	if pause_when_open and not get_tree().paused:
-		get_tree().paused = true
-		_paused_by_me = true
-	if chest != null:
-		chest.opened.emit()
-	opened.emit()
 
 
 ## Closes whichever screen is open. A stack still on the cursor goes back
@@ -286,8 +325,13 @@ func rotate_rows() -> void:
 
 
 func _typing() -> bool:
-	var focused := get_viewport().gui_get_focus_owner()
-	return focused is LineEdit or focused is TextEdit
+	# The game's own window is asked as well as this one: the bag may be
+	# drawn inside a smaller view while the typing happens outside it.
+	for view in [get_viewport(), get_tree().root]:
+		var focused: Control = view.gui_get_focus_owner()
+		if focused is LineEdit or focused is TextEdit:
+			return true
+	return false
 
 
 func _input(event: InputEvent) -> void:

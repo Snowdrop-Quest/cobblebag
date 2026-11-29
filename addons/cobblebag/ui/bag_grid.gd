@@ -24,8 +24,8 @@ var _slots: Array[BagSlot] = []
 func _init() -> void:
 	add_theme_stylebox_override("panel", BagStyle.frame_box())
 	_grid = GridContainer.new()
-	_grid.add_theme_constant_override("h_separation", 2)
-	_grid.add_theme_constant_override("v_separation", 2)
+	_grid.add_theme_constant_override("h_separation", BagStyle.skin.slot_gap)
+	_grid.add_theme_constant_override("v_separation", BagStyle.skin.slot_gap)
 	add_child(_grid)
 
 

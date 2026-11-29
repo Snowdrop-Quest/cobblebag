@@ -33,13 +33,13 @@ var _qty: Label
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(BagStyle.slot_size, BagStyle.slot_size)
+	custom_minimum_size = Vector2(BagStyle.skin.slot_size, BagStyle.skin.slot_size)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var margin := MarginContainer.new()
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 4)
+		margin.add_theme_constant_override(side, BagStyle.skin.icon_margin)
 	add_child(margin)
 
 	_icon = TextureRect.new()
@@ -48,11 +48,7 @@ func _init() -> void:
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	margin.add_child(_icon)
 
-	_qty = BagStyle.label("", BagStyle.text_light, BagStyle.small_font_size)
-	_qty.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_qty.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_qty.add_theme_color_override("font_outline_color", BagStyle.text)
-	_qty.add_theme_constant_override("outline_size", 5)
+	_qty = BagStyle.quantity_label()
 	add_child(_qty)
 
 	_restyle()
@@ -103,7 +99,7 @@ func set_refused(value: bool, soft: bool = false) -> void:
 	refused_soft = wanted_soft
 	var tint := Color.WHITE
 	if refused:
-		tint = BagStyle.soft_refused_tint if refused_soft else BagStyle.refused_tint
+		tint = BagStyle.skin.refused_soft_tint if refused_soft else BagStyle.skin.refused_tint
 	_icon.modulate = tint
 	_qty.modulate = tint
 	_restyle()

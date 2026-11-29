@@ -112,6 +112,12 @@ layout_mode = 2
 focus_mode = 0
 text = "Go to the walk-about demo"
 
+[node name="SkinEditorButton" type="Button" parent="Screen/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Go to the skin editor"
+
 [node name="Status" type="Label" parent="Screen/Margin/Column"]
 unique_name_in_owner = true
 layout_mode = 2

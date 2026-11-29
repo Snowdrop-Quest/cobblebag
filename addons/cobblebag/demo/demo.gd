@@ -4,6 +4,7 @@ extends Node
 
 const ITEMS_FILE := "res://addons/cobblebag/demo/items.json"
 const OTHER_DEMO := "res://addons/cobblebag/demo/world/world.tscn"
+const SKIN_EDITOR := "res://addons/cobblebag/demo/skins/skin_editor.tscn"
 const SAVE_FILE := "user://cobblebag_demo_save.json"
 
 ## The picky box takes food only, and no more than this many things.
@@ -43,6 +44,7 @@ func _ready() -> void:
 	%LoadButton.pressed.connect(_load)
 	%EmptyButton.pressed.connect(_empty)
 	%OtherDemoButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(OTHER_DEMO))
+	%SkinEditorButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(SKIN_EDITOR))
 	Cobblebag.selection_changed.connect(func(_index: int) -> void: _show_selected())
 	Cobblebag.bag_changed.connect(_show_selected)
 	_show_selected()

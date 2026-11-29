@@ -16,6 +16,7 @@ kitten, and it is free for anyone to put in their own game.
   just now stays in colour and says why.
 - **A trash slot** that gives back the last thing you threw away.
 - **Hover boxes** with the item's name, kind, description and your own notes.
+- **Skins.** Every colour, border, size and picture is one file, made in a skin editor with a live preview.
 - **Save and load** as plain dictionaries you can put in any save file.
 
 | click | what it does |
@@ -59,7 +60,7 @@ and its three small scripts are written to be copied:
 | `stickman.gd` | a player who holds the selected item in their hand |
 | `world.gd` | dropping: a stack dragged out of the bag becomes a pickup again |
 
-Each demo has a button that takes you to the other.
+Each demo has a button that takes you to the other, and to the skin editor.
 
 Or download this whole repository and open it as a Godot project: it runs the walk-about demo.
 
@@ -128,6 +129,41 @@ the window. An item refused with no reason (`""`) is greyed out. Both functions 
 to draw the screen, so they must only answer, never change anything. To do something when an item really goes
 in, set `store.on_accepted`.
 
+## The look: skins and the skin editor
+
+How the bag looks is one file, a **skin**: every colour, border, size and picture. Your game has one.
+
+![The skin editor: the values on the left, the real bag on the right, in a wooden look](docs/skin_editor.png)
+
+To make one, run `addons/cobblebag/demo/skins/skin_editor.tscn` (F6). The values are on the left. On the right
+is the real bag, not a drawing of it, so you can click in it and carry things while you change it.
+
+1. Start from **Cream**, **Night** or **Wood**, then change what you like.
+2. Press **Save...** and save it in your project, for example as `cobblebag_skin.tres`.
+3. In your own scene, select the BagHud node and drag that file onto **Skin** in the Inspector.
+
+**Walk about with it** takes the look you are editing into the walk-about demo.
+
+Each area (the window, the frame round a grid, a slot) is a colour with a border. It can also have a picture,
+used in one of two ways:
+
+| picture mode | what you get |
+|---|---|
+| Over the colour | the colour and its border, with the picture drawn on top. For a see-through shadow, a pattern, a scratch |
+| As the whole background | the picture alone, in place of the colour and border. For a frame you drew yourself |
+
+Either way the picture stretches to fit, and **Picture edge** is how many of its pixels on each side are kept
+unstretched, so a drawn frame keeps its corners.
+
+A skin is an ordinary Godot resource, so you can also change one in the Inspector, or from code:
+
+```gdscript
+Cobblebag.skin.slot_size = 48
+Cobblebag.skin.emit_changed()   # this is what makes the bag redraw
+```
+
+Run the skin editor from Godot. Saving writes into your project, which a finished, exported game cannot do.
+
 ## Save and load
 
 ```gdscript
@@ -148,7 +184,7 @@ is dropped with a warning instead of breaking the game.
 | to change | do this |
 |---|---|
 | the size of the bag | `Cobblebag.configure(24, 8, 50)`: slots, slots in a row, most in a stack. Call it once at the start; it empties the bag |
-| the colours and the slot size | the values at the top of `addons/cobblebag/bag_style.gd` |
+| the colours, borders, sizes and pictures | make a skin: see "The look" above |
 | the keys | add an action with the same name in **Project Settings > Input Map**: `cobblebag_toggle`, `cobblebag_rotate`, `cobblebag_slot_1` to `cobblebag_slot_12` |
 | pausing while the bag is open | untick **Pause When Open** on the BagHud node |
 | the wheel's direction, the trash slot | **Scroll Direction** and **Show Trash** on the BagHud node |
@@ -165,9 +201,10 @@ Signals on `Cobblebag` you can connect to: `bag_changed`, `selection_changed(ind
 | `bag_store.gd` | `BagStore`: a set of slots and the stacking rules. The bag and every chest are one of these |
 | `bag_item.gd` | `BagItem`: one kind of item, read from your JSON |
 | `bag_chest.gd` | `BagChest`: the node you add to make something a chest |
-| `bag_style.gd` | `BagStyle`: the colours and sizes |
+| `bag_skin.gd` | `BagSkin`: the look, as a file you can save and swap |
+| `bag_style.gd` | `BagStyle`: turns the skin into the boxes and labels the screen is made of |
 | `ui/` | the screen: `bag_hud.tscn` and the slot, grid, hover box, cursor and trash it is made of |
-| `demo/` | the two demos, their eight items and the placeholder icons |
+| `demo/` | the two demos and the skin editor, their eight items and the placeholder pictures |
 
 Cobblebag is the bag. Picking things up is not built in, because every game does it its own way, but the
 walk-about demo does it in one short script you can take. There is no crafting and no shop; those are yours to

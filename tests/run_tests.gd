@@ -42,7 +42,9 @@ func _ready() -> void:
 	await _test_save_load()
 	await _test_layout()
 	await _test_resize()
+	await _test_skin()
 	await _test_world()
+	await _test_skin_editor()
 
 	printerr("%d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
@@ -250,7 +252,7 @@ func _test_picky_box() -> void:
 	check(hud._notice.visible and hud._notice.text.contains("full"), "and the window says why")
 	apple = _bag_cell(_find(bag.player_store, "apple"))
 	check(apple.refused and apple.refused_soft, "the apples left are refused softly, for now")
-	check(apple._icon.modulate == BagStyle.soft_refused_tint, "and keep their colour")
+	check(apple._icon.modulate == BagStyle.skin.refused_soft_tint, "and keep their colour")
 	await _shot("4_picky_box")
 
 	var bread := _find(bag.player_store, "bread")
@@ -305,7 +307,7 @@ func _test_layout() -> void:
 	check(hud.window.size.x > 100 and hud.window.size == hud.window.get_combined_minimum_size(), "the window is exactly as big as its contents")
 	var view := get_viewport().get_visible_rect()
 	check(view.encloses(hud.window.get_global_rect()), "and is wholly on screen")
-	check(hud.bag_grid.cell_for(0).size == Vector2(BagStyle.slot_size, BagStyle.slot_size), "a slot is its set size")
+	check(hud.bag_grid.cell_for(0).size == Vector2(BagStyle.skin.slot_size, BagStyle.skin.slot_size), "a slot is its set size")
 
 	var cell := _bag_cell(_find(bag.player_store, "fish"))
 	var tip: Control = cell._make_custom_tooltip("")
@@ -434,3 +436,121 @@ func _test_world() -> void:
 	man.position -= Vector2(0, 100)
 	await _frames(3)
 	check(bag.get_count("coin") == 12, "walk off and back with room, and they go in")
+
+
+# The look: a skin changes sizes, colours and pictures, live.
+func _test_skin() -> void:
+	var skin := BagSkin.new()
+	bag.set_skin(skin)
+	await _frames(3)
+	check(hud.hotbar.cell_for(0).size == Vector2(40, 40), "the plain skin has 40 pixel slots")
+	await _press("cobblebag_toggle")
+	var old_window := hud.window
+
+	skin.slot_size = 52
+	skin.slot_gap = 6
+	skin.window_fill = Color.RED
+	skin.text_main = Color.BLUE
+	skin.emit_changed()
+	await _frames(3)
+	check(hud.is_open and hud.window != old_window and hud.window.is_visible_in_tree(), "a changed skin rebuilds the window and leaves it open")
+	check(hud.bag_grid.cell_for(0).size == Vector2(52, 52), "slots take the new size")
+	check(hud.bag_grid._grid.get_theme_constant("h_separation") == 6, "and the new gap")
+	var window_box := hud.window.get_theme_stylebox("panel") as StyleBoxFlat
+	check(window_box != null and window_box.bg_color == Color.RED, "the window takes the new colour")
+	check(hud._title.get_theme_color("font_color") == Color.BLUE, "and the words theirs")
+	check(hud.window.size == hud.window.get_combined_minimum_size(), "the window still fits its contents exactly")
+	check(get_viewport().get_visible_rect().encloses(hud.window.get_global_rect()), "and is still on screen")
+
+	var apples := _find(bag.player_store, "apple")
+	await _click(_bag_cell(apples))
+	check(bag.held_item.get("id", "") == "apple", "clicks still work in the rebuilt window")
+	skin.slot_border = Color.GREEN
+	skin.emit_changed()
+	await _frames(3)
+	check(bag.held_item.is_empty() and bag.get_count("apple") == 8, "a stack held during a rebuild goes back, none lost")
+
+	skin.slot_picture = load("res://addons/cobblebag/demo/skins/wood_panel.png")
+	skin.slot_picture_mode = BagSkin.PictureMode.AS_THE_WHOLE_BACKGROUND
+	skin.emit_changed()
+	await _frames(3)
+	check(_bag_cell(0).get_theme_stylebox("panel") is StyleBoxTexture, "a picture as the whole background draws the slot from the picture")
+	skin.slot_picture = load("res://addons/cobblebag/demo/skins/slot_dimple.png")
+	skin.slot_picture_mode = BagSkin.PictureMode.OVER_THE_COLOUR
+	skin.emit_changed()
+	await _frames(3)
+	var over := _bag_cell(0).get_theme_stylebox("panel")
+	printerr("      (over the colour drew a ", over.get_class(), ")")
+	check(over is StyleBoxTexture or over is StyleBoxFlat, "a picture over the colour draws without error")
+
+	var path := "user://test_skin.tres"
+	check(ResourceSaver.save(skin, path) == OK, "a skin saves to a file")
+	var back := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as BagSkin
+	check(back != null and back.slot_size == 52 and back.window_fill == Color.RED and back.slot_picture != null, "and comes back the same, picture and all")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	await _press("cobblebag_toggle")
+	bag.set_skin(null)
+	await _frames(3)
+	check(hud.hotbar.cell_for(0).size == Vector2(40, 40) and not hud.is_open, "no skin puts the plain look back")
+
+
+# The skin editor: its rows drive the real bag in its preview.
+func _test_skin_editor() -> void:
+	for child in get_children():
+		child.queue_free()
+	await _frames(3)
+	var editor: Control = load("res://addons/cobblebag/demo/skins/skin_editor.tscn").instantiate()
+	add_child(editor)
+	await _frames(5)
+	var preview: BagHud = editor.hud
+	check(preview.is_open and preview._title.text == "Chest", "the editor opens on the chest view")
+	check(not get_tree().paused, "and does not pause")
+	check(editor._rows.get_child_count() > 40, "there is a row for every value of the skin (%d rows)" % editor._rows.get_child_count())
+
+	var spin := editor.find_child("slot_size", true, false) as SpinBox
+	check(spin != null and spin.value == 40, "the slot size row shows 40")
+	spin.value = 48
+	await _frames(3)
+	check(bag.skin.slot_size == 48 and preview.bag_grid.cell_for(0).size == Vector2(48, 48), "changing it resizes the real slots")
+
+	var picker := editor.find_child("window_fill", true, false) as ColorPickerButton
+	picker.color = Color.RED
+	picker.color_changed.emit(Color.RED)
+	await _frames(3)
+	var box := preview.window.get_theme_stylebox("panel") as StyleBoxFlat
+	check(box != null and box.bg_color == Color.RED, "a colour row recolours the real window")
+
+	(editor.find_child("PresetNight", true, false) as Button).pressed.emit()
+	await _frames(3)
+	check(bag.skin.window_fill == Color("232733") and preview.is_open, "Night changes the whole look and keeps the view")
+	check((editor.find_child("slot_size", true, false) as SpinBox).value == 40, "and the rows show the new skin's values")
+
+	(editor.find_child("PresetWood", true, false) as Button).pressed.emit()
+	await _frames(3)
+	check(preview.window.get_theme_stylebox("panel") is StyleBoxTexture, "Wood draws the window from a picture")
+	var options := editor.find_child("window_picture_mode", true, false) as OptionButton
+	check(options != null and options.get_selected_id() == BagSkin.PictureMode.AS_THE_WHOLE_BACKGROUND, "and its row says the picture is the whole background")
+	await _shot("12_skin_wood")
+
+	(editor.find_child("ViewHotbar", true, false) as Button).pressed.emit()
+	await _frames(2)
+	check(not preview.is_open and preview.hotbar.visible, "Show: Hotbar shuts the window")
+	(editor.find_child("ViewChest", true, false) as Button).pressed.emit()
+	await _frames(2)
+
+	editor.save_skin("user://editor_skin.tres")
+	editor.apply_skin(BagSkin.new())
+	await _frames(3)
+	editor.load_skin("user://editor_skin.tres")
+	await _frames(3)
+	check(bag.skin.slot_fill == Color("b98a55") and bag.skin.window_picture != null, "a saved skin opens again as it was")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://editor_skin.tres"))
+
+	(editor.find_child("PresetNight", true, false) as Button).pressed.emit()
+	await _frames(3)
+	await _shot("11_skin_night")
+	(editor.find_child("PresetCream", true, false) as Button).pressed.emit()
+	await _frames(3)
+	await _shot("10_skin_cream")
+	bag.set_skin(null)

@@ -109,4 +109,17 @@ grow_horizontal = 0
 focus_mode = 0
 text = "Go to the buttons demo"
 
+[node name="SkinEditorButton" type="Button" parent="Help"]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -236.0
+offset_top = 52.0
+offset_right = -16.0
+offset_bottom = 86.0
+grow_horizontal = 0
+focus_mode = 0
+text = "Go to the skin editor"
+
 [node name="BagHud" parent="." instance=ExtResource("6_hud")]

@@ -11,7 +11,7 @@ func _init() -> void:
 	top_level = true
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var side := BagStyle.slot_size - 8
+	var side := BagStyle.skin.slot_size - BagStyle.skin.icon_margin * 2
 	size = Vector2(side, side)
 
 	_icon = TextureRect.new()
@@ -21,11 +21,7 @@ func _init() -> void:
 	_icon.size = size
 	add_child(_icon)
 
-	_qty = BagStyle.label("", BagStyle.text_light, BagStyle.small_font_size)
-	_qty.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_qty.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_qty.add_theme_color_override("font_outline_color", BagStyle.text)
-	_qty.add_theme_constant_override("outline_size", 5)
+	_qty = BagStyle.quantity_label()
 	_qty.size = size + Vector2(4, 4)
 	add_child(_qty)
 	set_process(false)

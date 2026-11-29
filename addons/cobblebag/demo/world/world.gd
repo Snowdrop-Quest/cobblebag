@@ -10,6 +10,7 @@ extends Node2D
 
 const ITEMS_FILE := "res://addons/cobblebag/demo/items.json"
 const OTHER_DEMO := "res://addons/cobblebag/demo/demo.tscn"
+const SKIN_EDITOR := "res://addons/cobblebag/demo/skins/skin_editor.tscn"
 const PICKUP_SCRIPT := preload("res://addons/cobblebag/demo/world/pickup.gd")
 
 @onready var things: Node2D = $Things
@@ -28,6 +29,7 @@ func _ready() -> void:
 	# from the other demo starts it empty again.
 	Cobblebag.reset()
 	%OtherDemoButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(OTHER_DEMO))
+	%SkinEditorButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(SKIN_EDITOR))
 
 	# The lunch box takes food and nothing else. With no reason given, what
 	# it refuses is greyed out.
