@@ -35,9 +35,13 @@ kitten, and it is free for anyone to put in their own game.
 
 ## Try it first
 
-1. Copy the `addons/cobblebag` folder into your project, so that you have `res://addons/cobblebag`.
-2. In Godot, open **Project > Project Settings > Plugins** and tick **Cobblebag**.
-3. Open `addons/cobblebag/demo/demo.tscn` and press **F6** (Run Current Scene).
+1. Your project needs a folder called `addons`. If it has none, make one: in Godot's FileSystem dock, right-click
+   `res://` and choose **New Folder**.
+2. Copy the `cobblebag` folder (it is inside `addons` in the download) into your project's `addons` folder. It
+   must end up as `res://addons/cobblebag`. Anywhere else and Godot will not find it.
+3. In Godot, open **Project > Project Settings > Plugins** and tick **Cobblebag**. If the list is empty, the
+   folder is in the wrong place: see step 2.
+4. Open `addons/cobblebag/demo/demo.tscn` and press **F6** (Run Current Scene).
 
 The demo has a chest, a picky box that takes only food, and Save and Load buttons. All of its code is one short
 file, `addons/cobblebag/demo/demo.gd`.
@@ -171,8 +175,8 @@ The [Cobblebag License](LICENSE): the MIT licence, with one rule added. In plain
 - Change it however you like, and pass it on.
 - Do not sell Cobblebag by itself, changed or not.
 
-You do not have to ask and you do not have to credit us in your game. Keep the `LICENSE` file with the code when
-you pass the code on.
+You do not have to ask and you do not have to credit us in your game. Keep the licence with the code when you pass the
+code on: there is a copy inside the add-on's folder, `LICENSE.txt`, so it travels with it.
 
 The placeholder icons in `demo/` and `ui/` come under the same licence. They are plain on purpose: swap in your
 own.
